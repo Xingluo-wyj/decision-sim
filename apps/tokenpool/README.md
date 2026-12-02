@@ -39,6 +39,14 @@ Service model:
 | `weighted-demand` | backlog weighted by tier priority |
 | `tier-priority` | fill gold, then silver, then bronze |
 | `max-min-fair` | water-fill so every tenant's completed-token share is equal |
+| `token-pools-2026` | static entitlement + work-conserving borrow + debt credit, adapted from Cunningham (2026) |
+
+`token-pools-2026` is an adaptation of
+[*Token Management in Multi-Tenant AI Inference Platforms*](https://arxiv.org/abs/2603.00356):
+the paper's entitlements are (tokens, KV, concurrency) on a Kubernetes control
+plane; here the entitlement is decode tokens per minute and admission stays in
+the environment. The borrow and debt mechanisms are reproduced; the autoscaling
+and burst dimensions are not.
 
 ## Results
 
@@ -52,6 +60,7 @@ Decode budget 70k tokens/min against ~80k of demand (~14% overload), 64 slots,
 | weighted-demand | 12 865 | 2 600 | 48.2% | 100% | 51.8% | 36.2% | 5.1 | 18.8 | 0.975 | 60.5 |
 | **tier-priority** | **14 745** | **632** | **88.0%** | 100% | **12.0%** | **94.7%** | 14.3 | **16.4** | 0.970 | **110.4** |
 | max-min-fair | 13 830 | 1 257 | 59.7% | 100% | 40.3% | 52.4% | 8.1 | 18.4 | **1.000** | 74.9 |
+| token-pools-2026 | 12 936 | 2 539 | 45.6% | 100% | 54.4% | 34.2% | 5.3 | 20.4 | 0.978 | 57.2 |
 
 **The bound.** A request served completely alone takes
 `lb = input / prefill_rate + output / capacity`. If `lb > SLA` the deadline is

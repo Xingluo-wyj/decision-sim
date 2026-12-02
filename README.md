@@ -33,6 +33,9 @@ tests/
 ## Benchmarks
 
 All numbers are **mean ± 95% CI over 5 seeds** on identical exogenous streams.
+Every policy is labelled *reproduced*, *adapted* or *out of scope* in
+[docs/baselines.md](docs/baselines.md) — including the two literature lines this
+project deliberately does not reproduce.
 
 **A. Delivery dispatch** — 20 riders, 120 min, capacity 1, grid streets, 8-min
 merchant prep:

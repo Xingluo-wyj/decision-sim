@@ -106,6 +106,66 @@ class TierPriority:
         return allocation
 
 
+class TokenPools:
+    """Adapted from Cunningham (2026), *Token Management in Multi-Tenant AI
+    Inference Platforms* (arXiv:2603.00356).
+
+    The paper models inference capacity as explicit per-tenant entitlements and
+    adds three mechanisms: work-conserving backfill of idle entitlement, burst
+    dimensions, and debt-based fairness. This is an adaptation of those three to
+    the quota action space:
+
+    * each tenant holds a static entitlement proportional to its tier weight;
+    * unused entitlement is lent to tenants with a deficit (work-conserving);
+    * a tenant that repeatedly stays below its entitlement builds credit and wins
+      a larger share of the surplus later.
+
+    It is not a reproduction of the paper's Kubernetes control plane, only of its
+    allocation policy. The entitlement is expressed in decode tokens per minute,
+    not in the paper's (tokens, KV, concurrency) triple.
+    """
+
+    name = "token-pools-2026"
+    debt_decay = 0.9
+
+    def reset(self, env: QuotaEnv) -> None:
+        self._credit = {t.tid: 0.0 for t in env.tenants}
+
+    def decide(self, env: QuotaEnv) -> dict[int, float]:
+        cap = env.cfg.capacity_per_min
+        total_weight = sum(t.weight for t in env.tenants)
+        if total_weight <= 0:
+            return {}
+        entitlement = {t.tid: cap * t.weight / total_weight for t in env.tenants}
+        demand = {t.tid: env.demand(t.tid) for t in env.tenants}
+
+        allocation = {
+            tid: min(entitlement[tid], demand[tid]) if demand[tid] > 0 else 0.0
+            for tid in entitlement
+        }
+        surplus = cap - sum(allocation.values())
+        if surplus > 1e-9:
+            deficits = {
+                tid: demand[tid] - allocation[tid]
+                for tid in entitlement
+                if demand[tid] > allocation[tid]
+            }
+            total_deficit = sum(deficits.values())
+            if total_deficit > 0:
+                scores = {
+                    tid: d * (1.0 + max(0.0, self._credit[tid]) / cap)
+                    for tid, d in deficits.items()
+                }
+                total_score = sum(scores.values())
+                for tid, score in scores.items():
+                    allocation[tid] += surplus * score / total_score
+
+        for tid in entitlement:
+            unused = entitlement[tid] - allocation[tid]
+            self._credit[tid] = self.debt_decay * self._credit[tid] + max(0.0, unused)
+        return allocation
+
+
 class MaxMinFair:
     """Water-filling on *normalised* service: equalise completed-token share.
 
@@ -152,4 +212,11 @@ class MaxMinFair:
         return allocation
 
 
-STRATEGIES = [EqualSplit, ProportionalDemand, WeightedDemand, TierPriority, MaxMinFair]
+STRATEGIES = [
+    EqualSplit,
+    ProportionalDemand,
+    WeightedDemand,
+    TierPriority,
+    MaxMinFair,
+    TokenPools,
+]

@@ -79,8 +79,23 @@ def test_every_strategy_runs():
 
 
 def test_maxmin_fair_never_exceeds_capacity():
+    from apps.tokenpool.strategies import MaxMinFair
+
     env = _env()
     env.reset(seed=6)
     env.step({})
-    allocation = STRATEGIES[-1]().decide(env)
+    allocation = MaxMinFair().decide(env)
     assert sum(allocation.values()) <= env.cfg.capacity_per_min + 1e-6
+
+
+def test_token_pools_never_exceeds_capacity():
+    from apps.tokenpool.strategies import TokenPools
+
+    env = _env()
+    env.reset(seed=7)
+    env.step({})
+    strategy = TokenPools()
+    strategy.reset(env)
+    allocation = strategy.decide(env)
+    assert sum(allocation.values()) <= env.cfg.capacity_per_min + 1e-6
+    assert all(v >= 0 for v in allocation.values())

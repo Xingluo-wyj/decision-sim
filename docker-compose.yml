@@ -1,0 +1,24 @@
+services:
+  delivery:
+    build: .
+    command: ["python", "-m", "apps.delivery.run"]
+
+  tokenpool:
+    build: .
+    command: ["python", "-m", "apps.tokenpool.run"]
+
+  dashboard:
+    build: .
+    command: ["python", "-m", "streamlit", "run", "apps/tokenpool/dashboard.py"]
+    ports:
+      - "8501:8501"
+
+  dashboard-delivery:
+    build: .
+    command: ["python", "-m", "streamlit", "run", "apps/delivery/dashboard.py"]
+    ports:
+      - "8502:8501"
+
+  test:
+    build: .
+    command: ["python", "-m", "pytest"]

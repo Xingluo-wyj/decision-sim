@@ -1,0 +1,4 @@
+TIMESTAMP,Model,Request tokens,Response tokens,Total tokens,Log Type
+0,GPT-4,100,20,120,Success
+2,GPT-4,200,40,240,Success
+5,ChatGPT,300,60,360,Success

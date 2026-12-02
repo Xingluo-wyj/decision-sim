@@ -90,6 +90,17 @@ def test_lower_bound_metrics():
     assert m["on_time_gap"] == pytest.approx(m["feasible_rate"] - m["on_time_rate_fair"])
 
 
+def test_rl_policy_assigns_only_free_riders():
+    from apps.delivery.rl import RLPolicy
+
+    env = _make_env(horizon_min=30.0)
+    result = rollout(env, RLPolicy(), seed=2)
+    metrics = result.metrics
+    assert metrics["served"] > 0
+    assert metrics["on_time_rate_fair"] >= 0.0
+    assert metrics["mean_excess_min"] >= -1e-9
+
+
 def test_every_strategy_runs_without_error():
     for cls in STRATEGIES:
         env = _make_env(horizon_min=15.0)

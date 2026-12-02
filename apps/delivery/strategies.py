@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from apps.delivery.env import DeliveryEnv, Order, Rider
+from apps.delivery.rl import RLPolicy
 from simcore.matching import min_cost_matching
 
 BIG = 1e9
@@ -198,4 +199,5 @@ STRATEGIES = [
     RollingLateness,
     Hold2,
     Hold5,
+    RLPolicy,
 ]

@@ -15,17 +15,20 @@ a result.
 | `rolling-lateness` | re-optimisation with a commit rule | — | adapted, negative result reported |
 | `hold-2min`, `hold-5min` | *Dispatch or Hold?* (Transportation Science) | 2026 | **adapted**: fixed batching window; the paper learns the hold policy, we do not |
 | OR-Tools VRPTW | Google OR-Tools routing library | 2024+ | **attempted, not shipped**: the routing model crashes natively (0xC0000409) inside this environment, and at capacity 1 a VRPTW reduces to the assignment problem `hungarian` already solves |
-| RL dispatch (KDD'24, GenMatch'26, meal-delivery DRL) | — | 2022-2026 | **out of scope**, see below |
+| `rl-reinforce` | built here: REINFORCE over (order, rider) pair scores, MLP 7→64→64→1 | 2026 | **learning baseline, not a paper reproduction**: trained on this simulator, numpy inference, weights shipped |
+| RL dispatch (KDD'24, GenMatch'26, meal-delivery DRL) | — | 2022-2026 | **not reproduced**, see below |
 
-**Why no RL baseline.** The 2022-2026 dispatch literature is dominated by
-value-based and generative matching methods. Reproducing one honestly needs
-training infrastructure, a tuned reward, and a compute budget this project does
-not have. A half-trained agent would be worse evidence than an honest gap to a
-physical bound, so it is marked out of scope instead of faked.
+**Why no published RL reproduction.** The 2022-2026 dispatch literature is
+dominated by value-based and generative matching methods. Reproducing one
+faithfully needs its offline logs, training infrastructure and a tuned reward.
+This project ships instead a **learning baseline trained here** (`rl-reinforce`),
+which answers "does learning help at this scale" honestly, without pretending to
+reproduce a specific paper. A half-fitted reimplementation of KDD'24 would be
+worse evidence than a clearly-labelled home-grown agent.
 
-**What replaces it.** The physical lower bound (`prep + direct travel`) is a
-stronger comparator than any single learned policy: it says how much room is left
-for *any* method, learned or not. See the `bound` column in the case study README.
+**What sits above both.** The physical lower bound (`prep + direct travel`) is a
+stronger comparator than any single policy: it says how much room is left for
+*any* method, learned or not. See the `bound` column in the case study README.
 
 ## Case study B — token quota allocation
 
@@ -54,8 +57,10 @@ drop rule.
 * Two recent papers are adapted (`token-pools-2026`, dispatch-or-hold), one classic
   algorithm is reproduced faithfully (`hungarian`, `max-min-fair`), and the rest
   are explicit sanity checks.
-* Three things are deliberately not delivered — RL dispatch, bandit routing and
-  the OR-Tools VRPTW model. Each is documented with its reason rather than
-  silently omitted, and the failed one is not shipped broken.
+* One learning baseline is trained here (`rl-reinforce`) and clearly labelled as
+  not a paper reproduction; the published RL line is still not reproduced.
+* Three things are deliberately not delivered — published RL agents, bandit
+  routing and the OR-Tools VRPTW model. Each is documented with its reason rather
+  than silently omitted, and the failed one is not shipped broken.
 * Every policy is evaluated against a physical lower bound, so a weak baseline
   cannot flatter a strong one.

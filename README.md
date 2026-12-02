@@ -50,6 +50,7 @@ merchant prep:
 | rolling-lateness | 65.0 | 60.2 | 91.5% | 94.5% | 3.0% | 37.9% | 27.04 |
 | hold-2min | 68.8 | 63.0 | 90.3% | 94.5% | 4.2% | 33.2% | 25.39 |
 | hold-5min | 67.4 | 61.4 | 89.7% | 94.5% | 4.8% | **29.9%** | 25.43 |
+| rl-reinforce | 67.6 | **63.2** | 92.3% | 94.5% | 2.2% | 35.9% | 25.89 |
 
 `bound` is a physical ceiling, not a policy: prep time plus direct travel, with a
 rider already waiting at the merchant. No dispatcher can beat it. The best policy

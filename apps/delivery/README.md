@@ -65,6 +65,33 @@ Two consequences worth stating up front:
 | rolling-lateness | 65.0 | 60.2 | 91.5% | 94.5% | 3.0% | 7.0 | 43.3 | 37.9% | 27.04 |
 | hold-2min | 68.8 | 63.0 | 90.3% | 94.5% | 4.2% | 5.9 | 42.7 | 33.2% | 25.39 |
 | hold-5min | 67.4 | 61.4 | 89.7% | 94.5% | 4.8% | 6.2 | 43.1 | **29.9%** | 25.43 |
+| rl-reinforce | 67.6 | **63.2** | 92.3% | 94.5% | 2.2% | **4.8** | 41.1 | 35.9% | 25.89 |
+
+### Learned baseline
+
+`rl-reinforce` is a matched-style policy: an MLP scores every (order, rider) pair,
+pairs are selected sequentially, and the network is trained with REINFORCE on this
+same simulator. Reward is `on_time_rate_fair − 0.25 · empty_ratio`.
+
+| | |
+|---|---|
+| architecture | 7 → 64 → 64 → 1, tanh |
+| training | 600 episodes, seeds 10 000+, Adam 3e-3 |
+| evaluation | seeds 0-4, never seen in training |
+| inference | numpy, weights shipped in `rl_mlp_weights.npz` |
+| retrain (neural) | `python -m apps.delivery.rl_nn` (needs PyTorch) |
+| retrain (linear) | `python -m apps.delivery.rl` (numpy only) |
+
+It is **not** a reproduction of a published agent — it is a learning baseline
+built here. See [docs/baselines.md](../../docs/baselines.md).
+
+It lands within 1.4 points of the best heuristic on on-time rate, but delivers
+**more orders on time than any policy** (63.2) and has the **lowest mean excess
+over the physical bound** (4.8 min). The gap to `hungarian-lateness` is the price
+of serving more orders, not of a worse decision rule.
+
+No GPU is needed: the network is tiny and the simulator's step loop dominates.
+A GPU would only matter at a much larger rider count.
 
 **The bound.** `lb = prep + travel(merchant → customer)`, assuming a rider is
 already waiting at the merchant when the food is ready. No policy can deliver

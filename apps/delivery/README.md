@@ -7,6 +7,25 @@ location, a customer location and a promised delivery time. Every minute the
 platform decides **which rider takes which order** — and, just as important,
 **whether to dispatch now or hold the order for a better match later**.
 
+This is the "who delivers what, and when to dispatch it" problem.
+
+## Scope: a controlled stress test, not a city forecast
+
+Demand is synthetic (Poisson arrivals with a lunch peak, uniformly placed
+merchants and customers), the street network is a uniform grid, and riders never
+reposition while idle. Those are deliberate simplifications: they isolate the
+dispatch decision and let every policy be compared against the same physical
+lower bound.
+
+Two consequences worth stating up front:
+
+* **The ordering is the result, not the absolute numbers.** Which policy wins, and
+  how far it sits from the bound, are the transferable claims. The exact on-time
+  rate of a synthetic city is not.
+* **External validity is carried by case study B**, which replays a published
+  Azure trace. A is where a single decision is isolated; B is where the workload
+  is real.
+
 ## What is simulated (v0.3)
 
 * Orders arrive as a non-homogeneous Poisson process with a lunch peak.

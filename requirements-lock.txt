@@ -1,0 +1,7 @@
+# Exact versions this repository is tested against (Python 3.11 / 3.12).
+# pyproject.toml keeps permissive lower bounds for a library; this file pins the
+# environment used for the published benchmarks and the Docker image.
+numpy==2.5.5
+pytest==9.2.0
+matplotlib==3.11.2
+streamlit==1.68.0

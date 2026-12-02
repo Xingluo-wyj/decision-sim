@@ -53,6 +53,14 @@ rider already waiting at the merchant. No dispatcher can beat it. The best polic
 lands **0.9 points** away from it, and its mean delivery time is 5.6 min above the
 bound versus 18.2 min for a random policy.
 
+**Scope.** Case study A is a controlled stress test. Demand is synthetic (Poisson
+with a lunch peak, uniform locations), the street network is a uniform grid, and
+there is no rider repositioning. The point is to isolate one decision — dispatch
+and its timing — and measure it against a physical bound, not to forecast a real
+city. External validity is carried by case study B, which replays a published
+trace. Read the ordering of the policies and the gap to the bound as the
+transferable result; the absolute numbers are not a city forecast.
+
 ![Delivery dispatch benchmark](docs/figures/delivery_dispatch.png)
 
 **B. Token quota allocation** — 70k decode tokens/min vs ~80k demand, 64 slots,

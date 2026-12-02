@@ -12,3 +12,12 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install -e ".[dev]"
       - run: python -m pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t decision-sim .
+      - run: docker run --rm decision-sim python -m pytest
+      - run: docker run --rm decision-sim python -m apps.delivery.run --seeds 1
+      - run: docker run --rm decision-sim python -m apps.tokenpool.run --seeds 1

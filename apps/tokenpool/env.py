@@ -92,6 +92,7 @@ class Request:
     state: str = "queued"  # queued | prefill | decode | done | dropped
     prefill_done: float = 0.0
     generated: float = 0.0
+    lb_min: float = 0.0
     admitted_at: float | None = None
     ttft: float | None = None
     completed_at: float | None = None
@@ -242,6 +243,8 @@ class QuotaEnv:
             output_tokens=output_tokens,
             created=created,
             deadline=created + tenant.sla_min,
+            lb_min=input_tokens / self.cfg.prefill_tokens_per_min
+            + output_tokens / self.cfg.capacity_per_min,
         )
         self._next_rid += 1
         self.requests[req.rid] = req
@@ -399,6 +402,19 @@ class QuotaEnv:
         total_weight = sum(self.tenants[r.tid].weight for r in judged)
         on_time_weight = sum(self.tenants[r.tid].weight for r in on_time)
 
+        # Physical lower bound: a request served alone takes prefill plus decode
+        # of its own output. Any shared system is slower, so this is a bound.
+        excess = [
+            (r.completed_at - r.created) - r.lb_min
+            for r in done
+            if r.completed_at is not None
+        ]
+        feasible = sum(
+            1 for r in judged if r.lb_min <= self.tenants[r.tid].sla_min - 1e-9
+        )
+        feasible_rate = feasible / len(judged) if judged else 1.0
+        slo_rate = len(on_time) / len(judged) if judged else 1.0
+
         tier_slo: dict[str, float] = {}
         for tier in ("gold", "silver", "bronze"):
             sub = [r for r in judged if self.tenants[r.tid].tier == tier]
@@ -415,13 +431,17 @@ class QuotaEnv:
             "completed": float(sum(t.completed for t in self.tenants)),
             "dropped": float(sum(t.dropped for t in self.tenants)),
             "backlog": float(self.backlog()),
-            "slo_attainment": len(on_time) / len(judged) if judged else 1.0,
+            "slo_attainment": slo_rate,
+            "feasible_rate": feasible_rate,
+            "slo_gap": feasible_rate - slo_rate,
             "weighted_slo": on_time_weight / total_weight if total_weight else 1.0,
             "fairness": jain_fairness(rates),
             "goodput": len(on_time) / elapsed,
             "ttft_p90_min": p90(ttft),
             "ttft_mean_min": mean(ttft),
             "tpot_ms": mean(tpot_ms),
+            "mean_excess_min": mean(excess),
+            "p90_excess_min": p90(excess),
             "utilization": min(1.0, self._decode_served / (self.cfg.capacity_per_min * elapsed)),
             "kv_peak": self._kv_peak,
             "cost_per_request": self.cfg.infra_cost_per_min

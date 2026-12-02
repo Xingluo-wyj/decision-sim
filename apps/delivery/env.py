@@ -56,6 +56,7 @@ class Order:
     created: float
     promise: float
     ready: float
+    lb_min: float
     rider: int | None = None
     picked_at: float | None = None
     delivered_at: float | None = None
@@ -83,7 +84,7 @@ class DeliveryEnv:
         self.now = 0.0
         self.orders: dict[int, Order] = {}
         self.riders: list[Rider] = []
-        self._delivered: list[tuple[float, float, float]] = []
+        self._delivered: list[tuple[float, float, float, float]] = []
         self.reset()
 
     # ------------------------------------------------------------------ lifecycle
@@ -307,7 +308,10 @@ class DeliveryEnv:
             order.delivered_at = self.now
             rider.carrying -= 1
             rider.load -= 1
-            self._delivered.append((self.now, order.promise, self.now - order.created))
+            duration = self.now - order.created
+            self._delivered.append(
+                (self.now, order.promise, duration, duration - order.lb_min)
+            )
 
     def _rand_pos(self) -> np.ndarray:
         return self.rng.uniform(0.0, self.cfg.area_km, size=2)
@@ -335,15 +339,18 @@ class DeliveryEnv:
             created=t,
             promise=t + self.cfg.promise_min,
             ready=t + self.cfg.prep_min,
+            lb_min=self.cfg.prep_min
+            + _dist(pickup, dropoff) / self.cfg.speed_km_per_min,
         )
         self._next_oid += 1
 
     # ------------------------------------------------------------------ metrics
     def metrics(self) -> dict[str, float]:
         elapsed = max(self.now, 1e-9)
-        durations = [d for _, _, d in self._delivered]
+        durations = [d for _, _, d, _ in self._delivered]
+        excess = [e for _, _, _, e in self._delivered]
         served = len(durations)
-        on_time = sum(1 for arrived, promise, _ in self._delivered if arrived <= promise)
+        on_time = sum(1 for arrived, promise, _, _ in self._delivered if arrived <= promise)
 
         cutoff = self.cfg.horizon_min - self.cfg.promise_min
         fair = [o for o in self.orders.values() if o.created <= cutoff]
@@ -351,6 +358,11 @@ class DeliveryEnv:
         fair_on_time = sum(
             1 for o in fair_served if o.delivered_at is not None and o.delivered_at <= o.promise
         )
+        # Physical lower bound: with a rider waiting at the merchant, the fastest
+        # possible delivery is prep + direct travel. Any policy is slower.
+        feasible = sum(1 for o in fair if o.lb_min <= self.cfg.promise_min - 1e-9)
+        feasible_rate = feasible / len(fair) if fair else 1.0
+        fair_rate = fair_on_time / len(fair_served) if fair_served else 0.0
 
         busy_ratio = mean([(r.productive_min + r.empty_min) / elapsed for r in self.riders])
         productive = mean([r.productive_min / elapsed for r in self.riders])
@@ -366,9 +378,13 @@ class DeliveryEnv:
             "unserved_fair": float(len(fair) - len(fair_served)),
             "on_time_served": float(on_time),
             "on_time_rate": on_time / served if served else 0.0,
-            "on_time_rate_fair": fair_on_time / len(fair_served) if fair_served else 0.0,
+            "on_time_rate_fair": fair_rate,
+            "feasible_rate": feasible_rate,
+            "on_time_gap": feasible_rate - fair_rate,
             "mean_delivery_min": mean(durations),
             "p90_delivery_min": p90(durations),
+            "mean_excess_min": mean(excess),
+            "p90_excess_min": p90(excess),
             "utilization": busy_ratio,
             "productive_ratio": productive,
             "empty_ratio": empty,

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from apps.tokenpool.env import QuotaConfig, QuotaEnv
 from apps.tokenpool.strategies import STRATEGIES
@@ -59,6 +60,14 @@ def test_metrics_are_bounded():
     for key in ("slo_attainment", "weighted_slo", "fairness", "utilization"):
         assert 0.0 <= m[key] <= 1.0, key
     assert m["completed"] + m["dropped"] + m["backlog"] <= m["created"]
+
+
+def test_lower_bound_metrics():
+    result = rollout(_env(horizon_min=60.0), STRATEGIES[-1](), seed=1)
+    m = result.metrics
+    assert 0.0 <= m["feasible_rate"] <= 1.0
+    assert m["mean_excess_min"] >= -1e-9, "no policy can beat the physical bound"
+    assert m["slo_gap"] == pytest.approx(m["feasible_rate"] - m["slo_attainment"])
 
 
 def test_every_strategy_runs():

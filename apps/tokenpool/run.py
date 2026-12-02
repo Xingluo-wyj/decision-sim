@@ -13,10 +13,11 @@ COLUMNS = [
     "completed",
     "dropped",
     "slo_attainment",
+    "feasible_rate",
+    "slo_gap",
     "weighted_slo",
     "ttft_p90_min",
     "tpot_ms",
-    "fairness",
     "goodput",
 ]
 

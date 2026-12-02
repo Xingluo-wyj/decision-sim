@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from apps.delivery.env import DeliveryConfig, DeliveryEnv
 from apps.delivery.strategies import STRATEGIES
@@ -78,6 +79,15 @@ def test_pickup_never_precedes_merchant_ready_time():
     assert picked
     for order in picked:
         assert order.picked_at >= order.ready - 1e-9
+
+
+def test_lower_bound_metrics():
+    env = _make_env(horizon_min=60.0)
+    result = rollout(env, STRATEGIES[3](), seed=1)
+    m = result.metrics
+    assert 0.0 <= m["feasible_rate"] <= 1.0
+    assert m["mean_excess_min"] >= -1e-9, "no policy can beat the physical bound"
+    assert m["on_time_gap"] == pytest.approx(m["feasible_rate"] - m["on_time_rate_fair"])
 
 
 def test_every_strategy_runs_without_error():

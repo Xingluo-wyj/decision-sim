@@ -37,32 +37,38 @@ All numbers are **mean ± 95% CI over 5 seeds** on identical exogenous streams.
 **A. Delivery dispatch** — 20 riders, 120 min, capacity 1, grid streets, 8-min
 merchant prep:
 
-| strategy | served | on-time | late rate | empty travel | cost / order |
-|---|---|---|---|---|---|
-| random | 48.0 ± 2.1 | 26.2 | 45.4% | 46.1% | 37.02 |
-| fcfs | 46.2 ± 2.1 | 23.4 | 49.4% | 48.3% | 38.57 |
-| greedy-nearest | 52.4 ± 2.0 | 36.2 | 31.0% | 41.5% | 33.56 |
-| hungarian | **69.8 ± 5.3** | 62.4 | 10.4% | 34.5% | **25.19** |
-| **hungarian-lateness** | 66.6 ± 3.4 | **63.0** | **5.4%** | 37.9% | 26.33 |
-| rolling-lateness | 65.0 ± 4.5 | 60.2 | 7.4% | 37.9% | 27.04 |
-| hold-2min | 68.8 ± 4.8 | 63.0 | 8.4% | 33.2% | 25.39 |
-| **hold-5min** | 67.4 ± 4.2 | 61.4 | 8.8% | **29.9%** | 25.43 |
+| strategy | served | on-time | on-time rate | bound | gap | empty travel | cost / order |
+|---|---|---|---|---|---|---|---|
+| random | 48.0 | 26.2 | 54.6% | 94.5% | 39.9% | 46.1% | 37.02 |
+| fcfs | 46.2 | 23.4 | 50.6% | 94.5% | 43.9% | 48.3% | 38.57 |
+| greedy-nearest | 52.4 | 36.2 | 69.0% | 94.5% | 25.5% | 41.5% | 33.56 |
+| hungarian | **69.8** | 62.4 | 87.9% | 94.5% | 6.6% | 34.5% | **25.19** |
+| **hungarian-lateness** | 66.6 | **63.0** | **93.7%** | 94.5% | **0.9%** | 37.9% | 26.33 |
+| rolling-lateness | 65.0 | 60.2 | 91.5% | 94.5% | 3.0% | 37.9% | 27.04 |
+| hold-2min | 68.8 | 63.0 | 90.3% | 94.5% | 4.2% | 33.2% | 25.39 |
+| hold-5min | 67.4 | 61.4 | 89.7% | 94.5% | 4.8% | **29.9%** | 25.43 |
+
+`bound` is a physical ceiling, not a policy: prep time plus direct travel, with a
+rider already waiting at the merchant. No dispatcher can beat it. The best policy
+lands **0.9 points** away from it, and its mean delivery time is 5.6 min above the
+bound versus 18.2 min for a random policy.
 
 ![Delivery dispatch benchmark](docs/figures/delivery_dispatch.png)
 
 **B. Token quota allocation** — 70k decode tokens/min vs ~80k demand, 64 slots,
 6 tenants:
 
-| strategy | completed | SLO | weighted SLO | TTFT p90 (min) | fairness | goodput |
-|---|---|---|---|---|---|---|
-| equal-split | 12 917 | 44.3% | 33.0% | 5.7 | 0.979 | 55.7 |
-| proportional | 12 740 | 48.5% | 36.1% | 5.1 | 0.969 | 60.9 |
-| weighted-demand | 12 812 | 48.2% | 36.0% | 5.2 | 0.974 | 60.5 |
-| **tier-priority** | **14 751** | **87.9%** | **94.7%** | 14.4 | 0.968 | **110.4** |
-| max-min-fair | 13 813 | 58.8% | 51.4% | 8.1 | **1.000** | 73.9 |
+| strategy | completed | dropped | SLO | bound | gap | weighted SLO | TTFT p90 | goodput |
+|---|---|---|---|---|---|---|---|---|
+| equal-split | 12 950 | 2 519 | 45.2% | 100% | 54.8% | 33.8% | 5.5 min | 56.7 |
+| proportional | 12 789 | 2 713 | 48.2% | 100% | 51.8% | 36.0% | 5.1 min | 60.5 |
+| weighted-demand | 12 865 | 2 600 | 48.2% | 100% | 51.8% | 36.2% | 5.1 min | 60.5 |
+| **tier-priority** | **14 745** | **632** | **88.0%** | 100% | **12.0%** | **94.7%** | 14.3 min | **110.4** |
+| max-min-fair | 13 830 | 1 257 | 59.7% | 100% | 40.3% | 52.4% | 8.1 min | 74.9 |
 
-Under even allocation the tightest-SLA tier reaches only **12.7%** SLO while the
-loosest reaches 100%. See
+Every request is individually feasible (`bound` = 100%): the shortfall is pure
+capacity-sharing loss, not an impossible SLA. Under even allocation the
+tightest-SLA tier reaches only **12.7%** SLO while the loosest reaches 100%. See
 [apps/tokenpool/README.md](apps/tokenpool/README.md) for the per-tier breakdown.
 
 ![Token quota frontier](docs/figures/tokenpool_pareto.png)
@@ -108,6 +114,7 @@ slider, so the "hold to save empty travel" trade-off can be checked by hand.
 
 - [x] `simcore`: env/strategy contracts, `rollout`, `compare`, metrics,
       numpy-only min-cost matching, multi-seed CI benchmark
+- [x] Physical lower bounds and optimality gaps for both case studies
 - [x] `apps/delivery` v0.3: grid streets, merchant prep time, hold-vs-dispatch,
       8 policies, 5-seed confidence intervals
 - [x] `apps/tokenpool` v0.1: 5 quota policies, Pareto frontier, fairness metrics

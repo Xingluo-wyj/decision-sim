@@ -34,7 +34,9 @@ KEYS = [
     "served",
     "on_time_served",
     "unserved_fair",
-    "on_time_rate",
+    "on_time_rate_fair",
+    "feasible_rate",
+    "on_time_gap",
     "p90_delivery_min",
     "empty_ratio",
     "cost_per_order",
@@ -45,6 +47,8 @@ DISPLAY = [
     "on-time",
     "unserved",
     "on-time rate",
+    "bound",
+    "gap to bound",
     "p90 (min)",
     "empty travel",
     "cost / order",
@@ -103,7 +107,7 @@ frame.index.name = "policy"
 frame["served"] = frame["served"].round(0).astype(int)
 frame["on-time"] = frame["on-time"].round(0).astype(int)
 frame["unserved"] = frame["unserved"].round(0).astype(int)
-float_cols = ["on-time rate", "p90 (min)", "empty travel", "cost / order"]
+float_cols = ["on-time rate", "bound", "gap to bound", "p90 (min)", "empty travel", "cost / order"]
 frame[float_cols] = frame[float_cols].round(3)
 
 left, right = st.columns([1, 1])
@@ -115,6 +119,8 @@ with left:
         width="stretch",
         column_config={
             "on-time rate": st.column_config.NumberColumn(format="%.3f"),
+            "bound": st.column_config.NumberColumn(format="%.3f"),
+            "gap to bound": st.column_config.NumberColumn(format="%.3f"),
             "p90 (min)": st.column_config.NumberColumn(format="%.1f"),
             "empty travel": st.column_config.NumberColumn(format="%.3f"),
             "cost / order": st.column_config.NumberColumn(format="%.2f"),
@@ -153,13 +159,13 @@ for name, stats in results.items():
     served = stats["served"][0]
     ax.scatter(
         stats["cost_per_order"][0],
-        stats["on_time_rate"][0] * 100,
+        stats["on_time_rate_fair"][0] * 100,
         s=max(served, 1) * 1.6,
         alpha=0.75,
         edgecolor="white",
         color="#2b6cb0",
     )
-    ax.annotate(name, (stats["cost_per_order"][0], stats["on_time_rate"][0] * 100),
+    ax.annotate(name, (stats["cost_per_order"][0], stats["on_time_rate_fair"][0] * 100),
                 textcoords="offset points", xytext=(7, 5), fontsize=8)
 ax.set_xlabel("cost per order")
 ax.set_ylabel("on-time rate (%)")

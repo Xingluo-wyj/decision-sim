@@ -28,6 +28,8 @@ TABLE_KEYS = [
     "completed",
     "dropped",
     "slo_attainment",
+    "feasible_rate",
+    "slo_gap",
     "weighted_slo",
     "ttft_p90_min",
     "tpot_ms",
@@ -41,6 +43,8 @@ DISPLAY = [
     "completed",
     "dropped",
     "SLO",
+    "bound",
+    "gap to bound",
     "weighted SLO",
     "TTFT p90 (min)",
     "TPOT (ms)",
@@ -86,7 +90,7 @@ frame.columns = DISPLAY
 frame.index.name = "policy"
 frame["completed"] = frame["completed"].round(0).astype(int)
 frame["dropped"] = frame["dropped"].round(0).astype(int)
-float_cols = ["SLO", "weighted SLO", "TTFT p90 (min)", "TPOT (ms)", "fairness", "goodput"]
+float_cols = ["SLO", "bound", "gap to bound", "weighted SLO", "TTFT p90 (min)", "TPOT (ms)", "fairness", "goodput"]
 frame[float_cols] = frame[float_cols].round(3)
 
 left, right = st.columns([1, 1])
@@ -98,6 +102,8 @@ with left:
         width="stretch",
         column_config={
             "SLO": st.column_config.NumberColumn(format="%.3f"),
+            "bound": st.column_config.NumberColumn(format="%.3f"),
+            "gap to bound": st.column_config.NumberColumn(format="%.3f"),
             "weighted SLO": st.column_config.NumberColumn(format="%.3f"),
             "TTFT p90 (min)": st.column_config.NumberColumn(format="%.2f"),
             "TPOT (ms)": st.column_config.NumberColumn(format="%.1f"),

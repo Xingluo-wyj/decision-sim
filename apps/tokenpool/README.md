@@ -45,13 +45,20 @@ Service model:
 Decode budget 70k tokens/min against ~80k of demand (~14% overload), 64 slots,
 120 minutes, **3 seeds**, identical request stream:
 
-| strategy | completed | dropped | SLO | weighted SLO | TTFT p90 (min) | TPOT (ms) | fairness | goodput |
-|---|---|---|---|---|---|---|---|---|
-| equal-split | 12 917 | 2 568 | 44.3% | 33.0% | 5.7 | 17.0 | 0.979 | 55.7 |
-| proportional | 12 740 | 2 768 | 48.5% | 36.1% | 5.1 | 16.7 | 0.969 | 60.9 |
-| weighted-demand | 12 812 | 2 660 | 48.2% | 36.0% | 5.2 | 16.7 | 0.974 | 60.5 |
-| **tier-priority** | **14 751** | **647** | **87.9%** | **94.7%** | 14.4 | **13.9** | 0.968 | **110.4** |
-| max-min-fair | 13 813 | 1 290 | 58.8% | 51.4% | 8.1 | 16.2 | **1.000** | 73.9 |
+| strategy | completed | dropped | SLO | bound | gap | weighted SLO | TTFT p90 (min) | TPOT (ms) | fairness | goodput |
+|---|---|---|---|---|---|---|---|---|---|---|
+| equal-split | 12 950 | 2 519 | 45.2% | 100% | 54.8% | 33.8% | 5.5 | 18.6 | 0.979 | 56.7 |
+| proportional | 12 789 | 2 713 | 48.2% | 100% | 51.8% | 36.0% | 5.1 | 18.7 | 0.970 | 60.5 |
+| weighted-demand | 12 865 | 2 600 | 48.2% | 100% | 51.8% | 36.2% | 5.1 | 18.8 | 0.975 | 60.5 |
+| **tier-priority** | **14 745** | **632** | **88.0%** | 100% | **12.0%** | **94.7%** | 14.3 | **16.4** | 0.970 | **110.4** |
+| max-min-fair | 13 830 | 1 257 | 59.7% | 100% | 40.3% | 52.4% | 8.1 | 18.4 | **1.000** | 74.9 |
+
+**The bound.** A request served completely alone takes
+`lb = input / prefill_rate + output / capacity`. If `lb > SLA` the deadline is
+physically impossible for any policy. Here **every request is feasible**
+(`bound = 100%`), so the entire 12% shortfall of the best policy is queueing and
+capacity-sharing loss, not an unreachable SLA. `mean excess` — actual latency
+minus `lb` — is 2.5-4.3 minutes across policies.
 
 ## Per-tier SLO — the number that matters
 
@@ -65,8 +72,7 @@ Decode budget 70k tokens/min against ~80k of demand (~14% overload), 64 slots,
 
 ## Findings
 
-**1. Even allocation starves the tenant with the tightest SLO.**
-Under `equal-split`, gold reaches 12.7% while bronze reaches 100%. The mechanism
+**1. Even allocation starves the tenant with the tightest SLO.**Under `equal-split`, gold reaches 12.7% while bronze reaches 100%. The mechanism
 is the drop rule: a gold request that waits more than 2 minutes is dropped, while
 a bronze request can wait 20. When the platform is overloaded, "fair" allocation
 means the strictest-SLA tenant fails first. The aggregate 44.3% SLO hides a total

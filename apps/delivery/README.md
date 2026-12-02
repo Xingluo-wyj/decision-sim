@@ -36,23 +36,34 @@ platform decides **which rider takes which order** — and, just as important,
 
 20 riders, 120 minutes, 0.45 orders/min, capacity 1, **5 seeds**, mean ± 95% CI:
 
-| strategy | served | on-time | late rate | p90 (min) | empty travel | cost / order |
-|---|---|---|---|---|---|---|
-| random | 48.0 ± 2.1 | 26.2 | 45.4% | 62.3 | 46.1% | 37.02 |
-| fcfs | 46.2 ± 2.1 | 23.4 | 49.4% | 64.7 | 48.3% | 38.57 |
-| greedy-nearest | 52.4 ± 2.0 | 36.2 | 31.0% | 58.8 | 41.5% | 33.56 |
-| hungarian | **69.8 ± 5.3** | 62.4 | 10.4% | 44.8 | 34.5% | **25.19** |
-| hungarian-lateness | 66.6 ± 3.4 | **63.0** | **5.4%** | **40.9** | 37.9% | 26.33 |
-| rolling-lateness | 65.0 ± 4.5 | 60.2 | 7.4% | 43.3 | 37.9% | 27.04 |
-| hold-2min | 68.8 ± 4.8 | 63.0 | 8.4% | 42.7 | 33.2% | 25.39 |
-| hold-5min | 67.4 ± 4.2 | 61.4 | 8.8% | 43.1 | **29.9%** | 25.43 |
+| strategy | served | on-time | on-time rate | bound | gap | mean excess (min) | p90 (min) | empty travel | cost / order |
+|---|---|---|---|---|---|---|---|---|---|
+| random | 48.0 | 26.2 | 54.6% | 94.5% | 39.9% | 18.2 | 62.3 | 46.1% | 37.02 |
+| fcfs | 46.2 | 23.4 | 50.6% | 94.5% | 43.9% | 20.6 | 64.7 | 48.3% | 38.57 |
+| greedy-nearest | 52.4 | 36.2 | 69.0% | 94.5% | 25.5% | 11.8 | 58.8 | 41.5% | 33.56 |
+| hungarian | **69.8** | 62.4 | 87.9% | 94.5% | 6.6% | 6.4 | 44.8 | 34.5% | **25.19** |
+| **hungarian-lateness** | 66.6 | **63.0** | **93.7%** | 94.5% | **0.9%** | **5.6** | **40.9** | 37.9% | 26.33 |
+| rolling-lateness | 65.0 | 60.2 | 91.5% | 94.5% | 3.0% | 7.0 | 43.3 | 37.9% | 27.04 |
+| hold-2min | 68.8 | 63.0 | 90.3% | 94.5% | 4.2% | 5.9 | 42.7 | 33.2% | 25.39 |
+| hold-5min | 67.4 | 61.4 | 89.7% | 94.5% | 4.8% | 6.2 | 43.1 | **29.9%** | 25.43 |
+
+**The bound.** `lb = prep + travel(merchant → customer)`, assuming a rider is
+already waiting at the merchant when the food is ready. No policy can deliver
+faster, so `bound` is the share of orders physically deliverable within the
+promise and `gap = bound − achieved` is what dispatch, queueing and rider
+availability actually cost. `mean excess` is the same quantity in minutes.
 
 ![Delivery dispatch benchmark](../../docs/figures/delivery_dispatch.png)
 
-## Four findings worth keeping
+## Findings
 
-**1. Dispatch timing is a real lever, and holding reduces waste.**
-`hold-5min` cuts empty travel from 34.5% (immediate Hungarian) to 29.9% — a 13%
+**0. The best policy is 0.9 points from a physical ceiling.**
+`hungarian-lateness` reaches 93.7% on-time against a bound of 94.5%, and its mean
+delivery is 5.6 minutes above the bound. A random dispatcher leaves 40 points and
+18.2 minutes on the table. This is what the "better policy" comparison was hiding:
+the remaining headroom is about one percent, not forty.
+
+**1. Dispatch timing is a real lever, and holding reduces waste.**`hold-5min` cuts empty travel from 34.5% (immediate Hungarian) to 29.9% — a 13%
 relative reduction — while serving only 2.4 fewer orders. Batching orders before
 matching gives the matcher a better choice set. Waiting costs latency, but not
 SLA attainment: on-time rate stays at 91.2%.

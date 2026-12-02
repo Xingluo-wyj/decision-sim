@@ -11,8 +11,10 @@ from simcore.bench import benchmark, format_table
 COLUMNS = [
     "served",
     "on_time_served",
-    "unserved_fair",
-    "on_time_rate",
+    "on_time_rate_fair",
+    "feasible_rate",
+    "on_time_gap",
+    "mean_excess_min",
     "p90_delivery_min",
     "empty_ratio",
     "cost_per_order",
